@@ -4,16 +4,16 @@ import { toast } from "sonner";
 
 export default function AccountReferrals() {
   const [data, setData] = useState(null);
+  const [wallet, setWallet] = useState(null);
 
   useEffect(() => {
   api.get("/referrals").then(({ data }) => {
       setData(data);
     });
+    api.get("/wallet").then(({ data }) => setWallet(data)).catch(() => {});
   }, []);
 
   if (!data) return null;
-
-console.log("Referral Code:", data.referral_code);
 
  const link =
   `${window.location.origin}/register?ref=${data.referral_code}`;
@@ -62,7 +62,7 @@ console.log("Referral Code:", data.referral_code);
         <div className="bg-[#F5F5F7] p-6">
           <p>Available Coins</p>
           <h2 className="text-3xl font-black">
-            0
+            {wallet?.availableCoins ?? data.total_coins_earned ?? 0}
           </h2>
         </div>
       </div>

@@ -38,11 +38,10 @@ const getProducts = async (req, res) => {
     if (best_sellers === 'true') {
       const { data: salesData } = await supabase
         .from('order_items')
-        .select('product_id, quantity, orders!inner(status)')
-        .neq('orders.status', 'cancelled');
+        .select('product_id, quantity')
+        .not('orders.status', 'eq', 'cancelled');
       const salesMap = {};
       (salesData || []).forEach(item => {
-        if (item.orders?.status === 'cancelled') return;
         salesMap[item.product_id] = (salesMap[item.product_id] || 0) + (item.quantity || 0);
       });
       const topIds = Object.entries(salesMap).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([id]) => id);

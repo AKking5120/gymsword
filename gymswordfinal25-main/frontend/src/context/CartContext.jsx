@@ -52,7 +52,7 @@ export function CartProvider({ children }) {
   const add = async (productId, qty = 1, size = null, color = null) => {
     setLoading(true);
     try {
-      await api.post("/cart", { product_id: productId, quantity: qty });
+      await api.post("/cart", { product_id: productId, quantity: qty, size, color });
       await refresh();
     } finally {
       setLoading(false);

@@ -7,7 +7,7 @@ if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, { recursive: true });
 
 async function generateInvoice(order, items, user) {
   return new Promise((resolve, reject) => {
-    const filePath = path.join(TEMP_DIR, `invoice-${order.id}.pdf`);
+    const filePath = path.join(TEMP_DIR, `invoice-${order.id}-${Date.now()}.pdf`);
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
     const stream = fs.createWriteStream(filePath);
     doc.pipe(stream);
@@ -163,5 +163,20 @@ async function generateInvoice(order, items, user) {
     stream.on('error', reject);
   });
 }
+
+// Clean up temp invoice files older than 1 hour
+setInterval(() => {
+  try {
+    const files = fs.readdirSync(TEMP_DIR);
+    const now = Date.now();
+    for (const file of files) {
+      const filePath = path.join(TEMP_DIR, file);
+      const stat = fs.statSync(filePath);
+      if (now - stat.mtimeMs > 3600000) {
+        fs.unlinkSync(filePath);
+      }
+    }
+  } catch {} // ignore cleanup errors
+}, 600000);
 
 module.exports = { generateInvoice };

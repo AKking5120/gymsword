@@ -11,6 +11,7 @@ import { useSite } from "@/context/SiteContext";
 import { resolveImage, PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/api";
 import { formatPrice } from "@/lib/currency";
 import { CART } from "@/constants/testIds";
+import { saveCheckoutState } from "@/lib/checkoutStorage";
 
 export default function Cart() {
   const { cart, update, remove } = useCart();
@@ -32,9 +33,9 @@ export default function Cart() {
 
   const deliveryCharge = cart.subtotal > 4999 ? 0 : 499;
   const platformFee = cart.items.length > 0 ? 10 : 0;
-  const tax = Math.round(cart.subtotal * 0.18);
   const walletDiscount = useWallet ? Math.min(walletCoins, cart.subtotal) : 0;
   const totalDiscount = couponDiscount + walletDiscount;
+  const tax = Math.round(Math.max(0, cart.subtotal - totalDiscount) * 0.18);
   const orderTotal = Math.max(0, cart.subtotal + deliveryCharge + platformFee + tax - totalDiscount);
 
   useEffect(() => {
@@ -54,16 +55,9 @@ export default function Cart() {
       setCouponApplied(true);
       setAppliedCode(data?.code || couponCode);
       toast.success(`Coupon applied! You save ${formatPrice(data?.discount_amount)}`);
-    } catch {
-      if (couponCode.toUpperCase() === "GYM20") {
-        const disc = Math.round(cart.subtotal * 0.2);
-        setCouponDiscount(disc);
-        setCouponApplied(true);
-        setAppliedCode(couponCode.toUpperCase());
-        toast.success(`Coupon applied! You save ${formatPrice(disc)}`);
-      } else {
-        toast.error("Invalid coupon code");
-      }
+    } catch (e) {
+      const msg = e?.response?.data?.message || "Invalid coupon code";
+      toast.error(msg);
     }
   };
 
@@ -85,15 +79,9 @@ export default function Cart() {
   };
 
   const handleProceed = () => {
-    navigate("/checkout/address", {
-      state: {
-        couponCode: appliedCode,
-        couponApplied,
-        couponDiscount,
-        useWallet,
-        walletDiscount,
-      },
-    });
+    const next = { couponCode: appliedCode, couponApplied, couponDiscount, useWallet, walletDiscount };
+    saveCheckoutState(next);
+    navigate("/checkout/address", { state: next });
   };
 
   if (!user || user === false) {

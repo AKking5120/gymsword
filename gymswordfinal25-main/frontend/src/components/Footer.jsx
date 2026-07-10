@@ -316,8 +316,8 @@ export default function Footer() {
                 <a href="mailto:support@gymsword.com" className="flex items-center gap-2 text-[13px] text-[#A3A3A3] hover:text-white transition-colors">
                   <span className="text-white/40">✉</span> support@gymsword.com
                 </a>
-                <a href="tel:+918799756074" className="flex items-center gap-2 text-[13px] text-[#A3A3A3] hover:text-white transition-colors">
-                  <span className="text-white/40">☎</span> +91 87997 56074
+                <a href="mailto:support@gymsword.com" className="flex items-center gap-2 text-[13px] text-[#A3A3A3] hover:text-white transition-colors">
+                  <span className="text-white/40">☎</span> Contact via Email
                 </a>
                 <p className="text-[12px] text-[#A3A3A3]/60">Mon - Sat · 10:00 AM - 7:00 PM</p>
               </div>

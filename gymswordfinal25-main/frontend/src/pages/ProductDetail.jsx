@@ -126,7 +126,7 @@ export default function ProductDetail() {
 
         {/* Breadcrumb */}
         <nav className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.1em] text-black/40 mb-8">
-          <Link to="/" onClick={() => {}} className="hover:text-black transition-colors">Home</Link>
+          <Link to="/" className="hover:text-black transition-colors">Home</Link>
           <ChevronRight size={9} />
           <Link to="/shop" className="hover:text-black transition-colors">Shop</Link>
           {product.gender && (

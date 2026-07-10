@@ -1,10 +1,5 @@
 const supabase = require('../config/db');
-const { formatOrderNumber } = require('../utils/helpers');
-
-const sendSuccess = (res, data, message = 'OK', statusCode = 200) =>
-  res.status(statusCode).json({ success: true, message, data });
-const sendError = (res, message = 'Server error', statusCode = 500) =>
-  res.status(statusCode).json({ success: false, message });
+const { formatOrderNumber, sendSuccess, sendError } = require('../utils/helpers');
 
 const getDateFilter = (range, startDate, endDate) => {
   const now = new Date();
@@ -186,12 +181,12 @@ const getProducts = async (req, res) => {
       orders: salesMap[p.id] || 0, revenue: (salesMap[p.id] || 0) * (parseFloat(p.price) || 0),
       rating: reviewMap[p.id] ? (reviewMap[p.id].total / reviewMap[p.id].count).toFixed(1) : 0,
       review_count: reviewMap[p.id]?.count || 0,
-      views: Math.floor(Math.random() * 1000), clicks: Math.floor(Math.random() * 500),
-      add_to_cart: Math.floor(Math.random() * 200),
-      returns: Math.floor(Math.random() * 5),
+      views: 0, clicks: 0,
+      add_to_cart: 0,
+      returns: 0,
     }));
 
-    const conversionRate = p => p.views > 0 ? ((p.orders / p.views) * 100).toFixed(1) : 0;
+    const conversionRate = p => 0;
     enriched.forEach(p => p.conversion_rate = conversionRate(p));
 
     let filtered = enriched;
@@ -301,7 +296,7 @@ const getTraffic = async (req, res) => {
     const enriched = (products || []).map(p => ({
       id: p.id, name: p.name, image: p.images?.[0]?.url || '',
       category: p.category, product_type: p.product_type,
-      views: Math.floor(Math.random() * 5000),
+      views: 0,
     }));
 
     const mostViewed = [...enriched].sort((a, b) => b.views - a.views).slice(0, 10);
@@ -311,20 +306,17 @@ const getTraffic = async (req, res) => {
     const catMap = {};
     enriched.forEach(p => {
       const cat = p.category || 'uncategorized';
-      catMap[cat] = (catMap[cat] || 0) + p.views;
+      catMap[cat] = (catMap[cat] || 0) + 0;
     });
     const topCategories = Object.entries(catMap).sort((a, b) => b[1] - a[1]).map(([category, views]) => ({ category, views }));
 
-    // Mock search queries
-    const searchQueries = ['oversized t-shirt', 'hoodie men', 'joggers', 'gym wear', 'leggings', 'sports bra', 'compression wear', 'jacket', 'shorts', 'crop top'];
-
     sendSuccess(res, {
-      total_visitors: Math.floor(Math.random() * 50000),
+      total_visitors: 0,
       total_views: totalViews,
       product_views: totalViews,
-      search_queries: searchQueries.map((q, i) => ({ query: q, count: Math.floor(Math.random() * 500) + 100 - i * 30 })),
+      search_queries: [],
       most_viewed_products: mostViewed,
-      most_searched_keywords: searchQueries.slice(0, 5).map((q, i) => ({ keyword: q, count: 500 - i * 50 })),
+      most_searched_keywords: [],
       top_categories: topCategories,
     });
   } catch (err) { console.error(err); sendError(res, err.message); }

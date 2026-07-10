@@ -3,6 +3,10 @@ const { sendSuccess, sendError, formatOrderNumber } = require('../utils/helpers'
 const { formatProduct } = require('../utils/productHelpers');
 const { sendVerificationOTP } = require('../services/emailService');
 
+let settingsCache = null;
+let settingsCacheTime = 0;
+const SETTINGS_CACHE_TTL = 30000;
+
 const DEFAULTS = {
   hero_headline: process.env.HERO_HEADLINE || 'Forge Your Legacy',
   hero_subheadline: process.env.HERO_SUBHEADLINE || 'Premium gymwear engineered for performance.',
@@ -31,17 +35,31 @@ const DEFAULTS = {
 };
 
 async function loadSettings() {
+  const now = Date.now();
+  if (settingsCache && now - settingsCacheTime < SETTINGS_CACHE_TTL) {
+    return settingsCache;
+  }
   try {
     const { data, error } = await supabase
       .from('settings')
       .select('data')
       .eq('id', 1)
       .single();
-    if (error || !data) return { ...DEFAULTS };
-    return { ...DEFAULTS, ...data.data };
+    if (error || !data) {
+      settingsCache = { ...DEFAULTS };
+    } else {
+      settingsCache = { ...DEFAULTS, ...data.data };
+    }
+    settingsCacheTime = now;
+    return settingsCache;
   } catch {
     return { ...DEFAULTS };
   }
+}
+
+async function invalidateSettingsCache() {
+  settingsCache = null;
+  settingsCacheTime = 0;
 }
 
 async function saveSettings(partial) {
@@ -50,6 +68,7 @@ async function saveSettings(partial) {
   await supabase
     .from('settings')
     .upsert({ id: 1, data: merged, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+  invalidateSettingsCache();
   return merged;
 }
 

@@ -74,6 +74,17 @@ const register = async (req, res) => {
     // Handle referral reward
     const cleanReferredBy = referred_by && referred_by !== 'undefined' ? referred_by : null;
     if (cleanReferredBy) {
+      // Prevent self-referral
+      const { data: selfCheck } = await supabase
+        .from('users')
+        .select('id')
+        .eq('referral_code', cleanReferredBy)
+        .eq('email', email)
+        .maybeSingle();
+      if (selfCheck) {
+        return sendError(res, 'You cannot use your own referral code', 400);
+      }
+
       const { data: referrer, error: refErr } = await supabase
         .from('users')
         .select('id')
@@ -472,11 +483,18 @@ const getNotifications = async (req, res) => {
 // PUT /api/auth/notifications/:id/read
 const markNotificationRead = async (req, res) => {
   try {
+    const { data: notif } = await supabase
+      .from('notifications')
+      .select('user_id')
+      .eq('id', req.params.id)
+      .single();
+    if (!notif || notif.user_id !== req.user.id) {
+      return sendError(res, 'Notification not found', 404);
+    }
     const { error } = await supabase
       .from('notifications')
       .update({ is_read: true })
-      .eq('id', req.params.id)
-      .eq('user_id', req.user.id);
+      .eq('id', req.params.id);
 
     if (error) return sendError(res, error.message);
     return sendSuccess(res, {}, 'Marked as read');

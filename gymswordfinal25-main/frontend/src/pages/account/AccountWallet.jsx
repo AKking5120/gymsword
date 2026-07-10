@@ -13,23 +13,18 @@ const [redeemCoins, setRedeemCoins] = useState("");
 
   if (!wallet) return <div>Loading...</div>;
 const redeemCoinsNow = async () => {
+  const coins = Number(redeemCoins);
+  if (!coins || coins <= 0) { toast.error("Enter a valid number of coins"); return; }
+  if (coins > (wallet?.availableCoins || 0)) { toast.error("Insufficient coins"); return; }
   try {
     const { data } = await api.post(
       "/auth/redeem-coins",
-      {
-        coins: Number(redeemCoins),
-      }
+      { coins }
     );
-
-    toast.success(
-      `₹${data.discount} Discount Generated`
-    );
-
-    window.location.reload();
+    toast.success(`₹${data.discount} Discount Generated`);
+    api.get("/wallet").then(({ data }) => setWallet(data));
   } catch (err) {
-    toast.error(
-      err.response?.data?.detail
-    );
+    toast.error(err.response?.data?.detail);
   }
 };
 
@@ -186,6 +181,8 @@ return (
 
       <input
         type="number"
+        min="0"
+        max={wallet?.availableCoins || 0}
         value={redeemCoins}
         onChange={(e) =>
           setRedeemCoins(e.target.value)

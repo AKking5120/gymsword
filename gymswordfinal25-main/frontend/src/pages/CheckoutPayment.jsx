@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ChevronRight, CreditCard, Shield, Truck, Wallet, Landmark } from "lucide-react";
 import { toast } from "sonner";
+import { saveCheckoutState, loadCheckoutState } from "@/lib/checkoutStorage";
 
 import StepIndicator from "@/components/StepIndicator";
 
@@ -13,7 +14,8 @@ const PAYMENT_METHODS = [
 export default function CheckoutPayment() {
   const navigate = useNavigate();
   const location = useLocation();
-  const prev = location.state || {};
+  const prev = { ...loadCheckoutState(), ...location.state };
+  saveCheckoutState(prev);
   const [method, setMethod] = useState("cod");
 
   const handleContinue = () => {
@@ -22,7 +24,9 @@ export default function CheckoutPayment() {
       navigate("/checkout/address");
       return;
     }
-    navigate("/checkout/summary", { state: { ...prev, paymentMethod: method } });
+    const next = { ...prev, paymentMethod: method };
+    saveCheckoutState(next);
+    navigate("/checkout/summary", { state: next });
   };
 
   return (

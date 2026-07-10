@@ -48,9 +48,10 @@ export default function Checkout() {
 
   const subtotal = cart.subtotal;
   const shipping = subtotal > 4999 ? 0 : 499;
-  const coinDiscount = coinsUsed * 0.1; // 100 coins = ₹10
-  const tax = Math.max(0, (subtotal - discount - coinDiscount) * 0.18);
-  const total = subtotal - discount - coinDiscount + shipping + tax;
+  const coinDiscount = coinsUsed * 0.1;
+  const totalDiscount = discount + coinDiscount;
+  const tax = Math.max(0, (subtotal - totalDiscount) * 0.18);
+  const total = subtotal - totalDiscount + shipping + tax;
 
   const applyCoupon = async () => {
     try {

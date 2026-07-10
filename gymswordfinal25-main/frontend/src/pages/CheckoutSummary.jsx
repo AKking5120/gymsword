@@ -6,6 +6,7 @@ import { api, resolveImage, PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/api";
 import { formatPrice } from "@/lib/currency";
 import { useCart } from "@/context/CartContext";
 import { useSite } from "@/context/SiteContext";
+import { saveCheckoutState, loadCheckoutState, clearCheckoutState } from "@/lib/checkoutStorage";
 
 import StepIndicator from "@/components/StepIndicator";
 
@@ -17,7 +18,7 @@ const PAYMENT_LABELS = {
 export default function CheckoutSummary() {
   const navigate = useNavigate();
   const location = useLocation();
-  const prev = location.state || {};
+  const prev = { ...loadCheckoutState(), ...location.state };
   const { cart, refresh } = useCart();
   const { settings } = useSite();
 
@@ -28,7 +29,7 @@ export default function CheckoutSummary() {
   const subtotal = cart.subtotal;
   const deliveryCharge = subtotal > 4999 ? 0 : 499;
   const platformFee = cart.items.length > 0 ? 10 : 0;
-  const tax = Math.round(subtotal * 0.18);
+  const tax = Math.round(Math.max(0, subtotal - totalDiscount) * 0.18);
   const couponDiscount = prev.couponDiscount || 0;
   const walletDiscount = prev.walletDiscount || 0;
   const totalDiscount = couponDiscount + walletDiscount;
@@ -92,6 +93,7 @@ export default function CheckoutSummary() {
                   razorpay_payment_id: response.razorpay_payment_id,
                 });
                 await refresh();
+                clearCheckoutState();
                 navigate("/order-success", { state: { orderId: data?.order?.id } });
               } else {
                 toast.error("Payment verification failed");
@@ -117,6 +119,7 @@ export default function CheckoutSummary() {
           use_wallet_coins: 0,
         });
         await refresh();
+        clearCheckoutState();
         navigate("/order-success", { state: { orderId: data?.order?.id } });
       }
     } catch (e) {

@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ChevronRight, Plus, MapPin, Edit3, Trash2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { saveCheckoutState, loadCheckoutState } from "@/lib/checkoutStorage";
 
 import StepIndicator from "@/components/StepIndicator";
 
@@ -20,7 +21,8 @@ const emptyAddr = {
 export default function CheckoutAddress() {
   const navigate = useNavigate();
   const location = useLocation();
-  const prev = location.state || {};
+  const prev = { ...loadCheckoutState(), ...location.state };
+  saveCheckoutState(prev);
 
   const [addresses, setAddresses] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -98,7 +100,9 @@ export default function CheckoutAddress() {
 
   const handleContinue = () => {
     if (!selectedId) { toast.error("Please select or add an address"); return; }
-    navigate("/checkout/payment", { state: { ...prev, addressId: selectedId } });
+    const next = { ...prev, addressId: selectedId };
+    saveCheckoutState(next);
+    navigate("/checkout/payment", { state: next });
   };
 
   return (

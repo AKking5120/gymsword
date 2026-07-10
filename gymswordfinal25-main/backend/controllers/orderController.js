@@ -41,7 +41,7 @@ const placeOrder = async (req, res) => {
 
     let walletDeduction = 0;
     if (use_wallet_coins > 0) {
-      const maxWalletUse = Math.min(use_wallet_coins, req.user.wallet_coins, subtotal - discount_amount);
+      const maxWalletUse = Math.min(use_wallet_coins, req.user.wallet_coins, Math.max(0, subtotal - discount_amount));
       walletDeduction = maxWalletUse;
     }
 
@@ -97,11 +97,19 @@ const placeOrder = async (req, res) => {
 
     await supabase.from('order_items').insert(orderItems);
 
-    // Reduce stock
+    // Reduce stock with re-validation to prevent overselling
     for (const item of cartItems) {
+      const { data: currentProduct } = await supabase
+        .from('products')
+        .select('stock')
+        .eq('id', item.product_id)
+        .single();
+      if (!currentProduct || currentProduct.stock < item.quantity) {
+        throw new Error(`Insufficient stock for ${item.products.name}`);
+      }
       await supabase
         .from('products')
-        .update({ stock: item.products.stock - item.quantity })
+        .update({ stock: currentProduct.stock - item.quantity })
         .eq('id', item.product_id);
     }
 
@@ -377,14 +385,23 @@ const updateOrderStatus = async (req, res) => {
 
     if (error) return sendError(res, error.message);
 
-    // Add entry to order history
+    // Add entry to order history (avoid duplicates by checking last status)
     if (status) {
-      await supabase.from('order_history').insert({
-        order_id: order.id,
-        status: status,
-        notes: req.body.notes || `Status changed to ${status}`,
-        updated_by: req.user.id,
-      });
+      const { data: lastEntry } = await supabase
+        .from('order_history')
+        .select('status')
+        .eq('order_id', order.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!lastEntry || lastEntry.status !== status) {
+        await supabase.from('order_history').insert({
+          order_id: order.id,
+          status: status,
+          notes: req.body.notes || `Status changed to ${status}`,
+          updated_by: req.user.id,
+        });
+      }
     }
 
     await createNotification(order.users.id, 'Order Update', `Your order #${order.id} status changed to ${status || order.status}.`);
@@ -547,8 +564,8 @@ const getPublicOrderTracking = async (req, res) => {
       razorpay_payment_id: order.razorpay_payment_id,
       created_at: order.created_at,
       user: {
-        name: order.users.name,
-        email: order.users.email,
+        name: order.users.name ? order.users.name.charAt(0) + '***' : '***',
+        email: order.users.email ? order.users.email.charAt(0) + '***@' + order.users.email.split('@')[1] : '***',
       },
       address: address ? {
         full_name: address.full_name,
@@ -672,10 +689,27 @@ const cancelOrder = async (req, res) => {
       return sendError(res, 'This order cannot be cancelled. It is already ' + order.status, 400);
     }
 
+    // Initiate Razorpay refund if order was paid via Razorpay
+    if (order.payment_method === 'razorpay' && order.razorpay_payment_id) {
+      try {
+        const Razorpay = require('razorpay');
+        const razorpay = new Razorpay({
+          key_id: process.env.RAZORPAY_KEY_ID,
+          key_secret: process.env.RAZORPAY_KEY_SECRET,
+        });
+        await razorpay.payments.refund(order.razorpay_payment_id, {
+          amount: Math.round(parseFloat(order.total_amount) * 100),
+        });
+      } catch (refundErr) {
+        console.error('Razorpay refund failed:', refundErr.message);
+      }
+    }
+
     const { error: updateError } = await supabase
       .from('orders')
       .update({
         status: 'cancelled',
+        payment_status: 'refunded',
         cancel_reason: reason || 'No reason provided',
         cancel_comment: comment || null,
         cancelled_at: new Date().toISOString(),
